@@ -1,0 +1,57 @@
+# --- Python & Environment ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+
+# --- IDE & Editor ---
+.idea/
+.vscode/
+*.swp
+
+# --- Dataset & Dati Raw (COCO) ---
+# Ignora le cartelle dove hai scaricato/scompattato COCO
+coco2014/
+data/
+datasets/
+
+# Ignora file compressi grandi
+*.zip
+*.tar.gz
+*.rar
+
+# --- Dati Processati (Tensori .pt) ---
+# IMPORTANTE: Ignora i file generati dal preprocessing (sono giganti!)
+processed_data/
+feature_data/
+*.pt
+*.pth
+*.bin
+
+# --- Checkpoints & Modelli Salvati ---
+# Ignora i salvataggi dei pesi durante il training
+checkpoints/
+*.ckpt
+models/
+saved_models/
+
+# --- Logs & Monitoring ---
+# PyTorch Lightning logs
+lightning_logs/
+
+# Weights & Biases (se lo usi)
+wandb/
+
+# --- Hugging Face Cache ---
+# Evita di caricare cache locali di trasformers
+.cache/
+
+# --- OS Specific ---
+.DS_Store
+Thumbs.db
+
+.checkpoints/*
+.data/*
