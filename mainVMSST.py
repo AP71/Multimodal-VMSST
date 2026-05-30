@@ -12,9 +12,9 @@ from utils.checkpoints import find_latest_checkpoint, find_best_checkpoint
 
 CHECKPOINT_FOLDER = r"checkpoints/VMSST/COCO"
 LOAD_LAST_CHECKPOINT = False   # True to load the latest .ckpt in CHECKPOINT_FOLDER
-LOAD_BEST_CHECKPOINT = False   # True to find the best .ckpt in CHECKPOINT_FOLDER (overrides LOAD_LAST_CHECKPOINT)
+LOAD_BEST_CHECKPOINT = True   # True to find the best .ckpt in CHECKPOINT_FOLDER (overrides LOAD_LAST_CHECKPOINT)
 CKPT_PATH = None               # Manual path to a .ckpt, e.g. r"C:\path\to\model.ckpt"
-TRAIN_MODEL = True             # True to run trainer.fit (if LOAD_FOR_FINETUNE True then this is used)
+TRAIN_MODEL = False             # True to run trainer.fit (if LOAD_FOR_FINETUNE True then this is used)
 
 DATA_DIR = r"B:\Dataset\COCO2014\processed_data"
 BATCH_SIZE = 64
@@ -51,7 +51,7 @@ def main():
     print("Initializing model architecture...")
     model = MultimodalVMSST_Trainer(
         input_dim=1024,
-        latent_dim=768,
+        latent_dim=512,
         encoder_hidden_dim=ENCODER_HIDDEN_DIM,
         decoder_hidden_dim=DECODER_HIDDEN_DIM,
         lambda_elbo=LAMBDA,
