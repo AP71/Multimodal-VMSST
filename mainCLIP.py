@@ -1,6 +1,4 @@
-import re
 import time
-import glob
 import os
 import sys
 import torch
@@ -10,6 +8,8 @@ from pytorch_lightning.loggers import WandbLogger
 from dataset.data_module import DataModule
 from model.CLIP_Trainer import CLIP_Trainer
 import pytorch_lightning as pl
+
+from utils.checkpoints import find_latest_checkpoint, find_best_checkpoint
 
 CHECKPOINT_FOLDER = r"checkpoints/CLIP/Flickr"
 LOAD_LAST_CHECKPOINT = False   # True per cercare l'ultimo .ckpt in CHECKPOINT_FOLDER
@@ -24,45 +24,6 @@ LR = 1e-4
 DROPOUT = 0.35
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-
-def find_latest_checkpoint(folder):
-    files = glob.glob(os.path.join(folder, "*.ckpt"))
-    if not files:
-        return None
-    return max(files, key=os.path.getmtime)
-
-def find_best_checkpoint(folder, monitor_metric="train_loss", mode="min"):
-    files = glob.glob(os.path.join(folder, "*.ckpt"))
-    if not files:
-        return None
-
-    best_file = None
-    best_value = float('inf') if mode == "min" else float('-inf')
-
-    pattern = re.compile(rf"{monitor_metric}=([-+]?\d*\.\d+|\d+)")
-
-    for f in files:
-        filename = os.path.basename(f)
-        match = pattern.search(filename)
-
-        if match:
-            value = float(match.group(1))
-
-            if mode == "min":
-                if value < best_value:
-                    best_value = value
-                    best_file = f
-            elif mode == "max":
-                if value > best_value:
-                    best_value = value
-                    best_file = f
-
-    if best_file:
-        print(f"Best checkpoint found: {os.path.basename(best_file)} ({monitor_metric}={best_value})")
-    else:
-        print(f"No checkpoint found with metric '{monitor_metric}' in the name.")
-
-    return best_file
 
 def main():
     ckpt_to_load = None
@@ -79,13 +40,8 @@ def main():
 
     data_module = DataModule(data_dir=DATA_DIR, batch_size=BATCH_SIZE, num_workers=0)
 
-    if ckpt_to_load:
-        print("Loading model from checkpoint...")
-        model = CLIP_Trainer.load_from_checkpoint(ckpt_to_load, dropout=DROPOUT, lr=LR, max_epochs=EPOCHS, dataset="flickr30k" if "flickr" in DATA_DIR.lower() else "coco")
-        print(f"Checkpoint loaded: {ckpt_to_load}")
-    else:
-        print("Initializing model from scratch...")
-        model = CLIP_Trainer(dropout=DROPOUT, lr=LR, max_epochs=EPOCHS, dataset="flickr30k" if "flickr" in DATA_DIR.lower() else "coco")
+    print("Initializing model architecture...")
+    model = CLIP_Trainer(dropout=DROPOUT, lr=LR, max_epochs=EPOCHS, dataset="flickr30k" if "flickr" in DATA_DIR.lower() else "coco")
 
     wandb_logger = WandbLogger(
         project="VMSST-Multimodal",
@@ -127,13 +83,22 @@ def main():
     )
 
     if TRAIN_MODEL:
-        trainer.fit(model, datamodule=data_module)
-
-    if TRAIN_MODEL:
-        ckpt_for_test = "best"
+        if ckpt_to_load:
+            print(f"Resuming training from checkpoint: {ckpt_to_load}")
+        else:
+            print("Starting training from scratch.")
+            
+        trainer.fit(model, datamodule=data_module, ckpt_path=ckpt_to_load)
+        
+        print("Testing best model from this training run...")
+        trainer.test(model, datamodule=data_module, ckpt_path="best", verbose=False)
     else:
-        ckpt_for_test = ckpt_to_load
-    trainer.test(model, datamodule=data_module, ckpt_path=ckpt_for_test, verbose=False)
+        if not ckpt_to_load:
+            print("Error: For testing only (TRAIN_MODEL=False), a checkpoint must be specified.")
+            sys.exit(1)
+            
+        print(f"Testing model loaded from: {ckpt_to_load}")
+        trainer.test(model, datamodule=data_module, ckpt_path=ckpt_to_load, verbose=False)
 
 if __name__ == '__main__':
     main()
